@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Brainstorming Tool — Powered by Claude</title>
+  <style>
+    /* ── Reset & Variables ───────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --purple:        #7c3aed;
+      --purple-light:  #8b5cf6;
+      --purple-dark:   #6d28d9;
+      --blue:          #2563eb;
+      --cyan:          #06b6d4;
+      --bg:            #f5f3ff;
+      --card:          #ffffff;
+      --border:        #e5e7eb;
+      --text:          #1e1b4b;
+      --muted:         #6b7280;
+      --faint:         #9ca3af;
+
+      /* Badge palette */
+      --priority-hi-bg: #f3e8ff; --priority-hi:    #7c3aed;
+      --priority-md-bg: #dbeafe; --priority-md:    #2563eb;
+      --priority-lo-bg: #f3f4f6; --priority-lo:    #6b7280;
+
+      --effort-hi-bg:   #fef2f2; --effort-hi:      #dc2626;
+      --effort-md-bg:   #fffbeb; --effort-md:      #d97706;
+      --effort-lo-bg:   #f0fdf4; --effort-lo:      #16a34a;
+
+      --impact-hi-bg:   #f0fdf4; --impact-hi:      #16a34a;
+      --impact-md-bg:   #f0f9ff; --impact-md:      #0284c7;
+      --impact-lo-bg:   #f9fafb; --impact-lo:      #6b7280;
+
+      --shadow-sm:  0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow:     0 4px 6px -1px rgba(0,0,0,.08), 0 2px 4px -1px rgba(0,0,0,.05);
+      --shadow-lg:  0 10px 25px -3px rgba(0,0,0,.10), 0 4px 10px -2px rgba(0,0,0,.05);
+      --shadow-xl:  0 20px 40px -5px rgba(124,58,237,.12), 0 8px 16px -4px rgba(0,0,0,.06);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+                   'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* ── Hero Header ─────────────────────────────────────────────────────── */
+    .hero {
+      background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 35%, #2563eb 70%, #0891b2 100%);
+      padding: 60px 24px 56px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(circle at 20% 50%, rgba(255,255,255,.07) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(255,255,255,.05) 0%, transparent 40%);
+    }
+    .hero-inner { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.22);
+      color: rgba(255,255,255,.92);
+      padding: 6px 14px; border-radius: 100px;
+      font-size: .78rem; font-weight: 600; letter-spacing: .04em;
+      text-transform: uppercase; margin-bottom: 20px;
+    }
+    .hero-badge .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -.03em;
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, #c4b5fd, #93c5fd);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero p {
+      font-size: 1.05rem;
+      color: rgba(255,255,255,.8);
+      max-width: 540px;
+      margin: 0 auto;
+      line-height: 1.65;
+    }
+
+    /* ── Page shell ──────────────────────────────────────────────────────── */
+    .page { max-width: 1000px; margin: 0 auto; padding: 40px 24px 60px; }
+
+    /* ── Form Card ───────────────────────────────────────────────────────── */
+    .form-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 40px 44px;
+      box-shadow: var(--shadow-xl);
+      margin-bottom: 28px;
+    }
+    .form-card-header { margin-bottom: 32px; }
+    .form-card-header h2 {
+      font-size: 1.3rem; font-weight: 700; margin-bottom: 6px;
+    }
+    .form-card-header p { color: var(--muted); font-size: .93rem; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 7px; }
+    .form-group.span-2 { grid-column: 1 / -1; }
+
+    .form-group label {
+      font-size: .82rem; font-weight: 600;
+      color: var(--text); letter-spacing: .01em;
+    }
+    .form-group label .req { color: var(--purple); margin-left: 2px; }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 11px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font-size: .94rem;
+      color: var(--text);
+      font-family: inherit;
+      background: #fff;
+      transition: border-color .18s, box-shadow .18s;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(124,58,237,.12);
+    }
+    .form-group input::placeholder,
+    .form-group textarea::placeholder { color: var(--faint); }
+    .form-group textarea { resize: vertical; min-height: 96px; }
+
+    /* select arrow */
+    .select-wrap { position: relative; }
+    .select-wrap select { width: 100%; padding-right: 36px; cursor: pointer; }
+    .select-wrap::after {
+      content: '';
+      position: absolute; right: 12px; top: 50%;
+      transform: translateY(-50%);
+      width: 0; height: 0;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid var(--muted);
+      pointer-events: none;
+    }
+
+    .form-actions { margin-top: 32px; display: flex; justify-content: center; }
+
+    .btn-generate {
+      background: linear-gradient(135deg, var(--purple) 0%, var(--blue) 100%);
+      color: #fff;
+      border: none;
+      padding: 15px 44px;
+      font-size: 1rem; font-weight: 700;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 10px;
+      box-shadow: 0 4px 16px rgba(124,58,237,.38);
+      transition: transform .2s, box-shadow .2s, opacity .2s;
+      letter-spacing: .01em;
+    }
+    .btn-generate:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(124,58,237,.48);
+    }
+    .btn-generate:active:not(:disabled) { transform: translateY(0); }
+    .btn-generate:disabled { opacity: .68; cursor: not-allowed; }
+    .btn-generate .icon { font-size: 1.15rem; }
+
+    /* ── Error Banner ────────────────────────────────────────────────────── */
+    .error-banner {
+      display: none;
+      align-items: flex-start; gap: 12px;
+      background: #fef2f2; border: 1px solid #fecaca;
+      border-radius: 12px; padding: 14px 18px;
+      margin-bottom: 24px;
+    }
+    .error-banner.show { display: flex; }
+    .error-banner p { color: #b91c1c; font-size: .9rem; line-height: 1.5; }
+
+    /* ── Loading ─────────────────────────────────────────────────────────── */
+    .loading {
+      display: none;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 52px 44px;
+      box-shadow: var(--shadow-xl);
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .loading.show { display: block; }
+
+    .dots {
+      display: flex; justify-content: center; gap: 9px;
+      margin-bottom: 28px;
+    }
+    .dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      animation: bounce 1.4s ease-in-out infinite;
+    }
+    .dot:nth-child(1) { background: var(--purple); }
+    .dot:nth-child(2) { background: var(--blue);   animation-delay: .18s; }
+    .dot:nth-child(3) { background: var(--cyan);   animation-delay: .36s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(.55); opacity: .4; }
+      40%            { transform: scale(1);   opacity: 1;  }
+    }
+
+    .loading h3 {
+      font-size: 1.2rem; font-weight: 700; margin-bottom: 8px;
+    }
+    .loading .sub { color: var(--muted); font-size: .9rem; margin-bottom: 32px; }
+
+    .steps {
+      display: inline-flex; flex-direction: column; gap: 10px;
+      text-align: left; min-width: 300px;
+    }
+    .step {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 16px;
+      background: #f8f7ff; border-radius: 10px;
+      font-size: .87rem; color: var(--muted);
+      transition: background .25s, color .25s;
+    }
+    .step.active {
+      background: #ede9fe; color: var(--purple); font-weight: 600;
+    }
+    .step.done { background: #f0fdf4; color: #15803d; font-weight: 600; }
+    .step-ico { width: 22px; text-align: center; font-size: 1rem; }
+
+    /* ── Results ─────────────────────────────────────────────────────────── */
+    .results { display: none; }
+    .results.show { display: block; }
+
+    /* Understanding card */
+    .understand-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 36px 40px;
+      box-shadow: var(--shadow-xl);
+      margin-bottom: 32px;
+      border-left: 4px solid var(--purple);
+      position: relative; overflow: hidden;
+    }
+    .understand-card::after {
+      content: '';
+      position: absolute; top: -60px; right: -60px;
+      width: 220px; height: 220px;
+      background: radial-gradient(circle, rgba(124,58,237,.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .understand-top {
+      display: flex; align-items: flex-start; gap: 16px;
+      margin-bottom: 22px;
+    }
+    .understand-ico {
+      width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--purple), var(--blue));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; color: #fff;
+    }
+    .understand-meta h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+    .understand-meta p  { font-size: .82rem; color: var(--muted); }
+
+    .fallback-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fef9c3; color: #92400e;
+      padding: 5px 12px; border-radius: 8px;
+      font-size: .78rem; font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .summary-text {
+      font-size: .97rem; line-height: 1.7;
+      color: var(--text); margin-bottom: 22px;
+    }
+
+    .insights { display: flex; flex-direction: column; gap: 9px; }
+    .insight {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 11px 15px;
+      background: #f8f7ff; border-radius: 10px;
+    }
+    .insight-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--purple); flex-shrink: 0; margin-top: 5px;
+    }
+    .insight span { font-size: .9rem; line-height: 1.55; }
+
+    /* Ideas header */
+    .ideas-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 22px;
+    }
+    .ideas-bar h2 { font-size: 1.25rem; font-weight: 700; }
+    .count-pill {
+      font-size: .82rem; color: var(--muted);
+      background: var(--card); padding: 5px 14px;
+      border-radius: 100px; box-shadow: var(--shadow-sm);
+    }
+
+    /* Ideas grid */
+    .ideas-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    /* Idea card */
+    .idea-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(124,58,237,.07);
+      position: relative; overflow: hidden;
+      transition: transform .2s, box-shadow .2s, border-color .2s;
+    }
+    .idea-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      border-radius: 16px 16px 0 0;
+    }
+    .idea-card:nth-child(3n+1)::before { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+    .idea-card:nth-child(3n+2)::before { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+    .idea-card:nth-child(3n+3)::before { background: linear-gradient(90deg, #0891b2, #22d3ee); }
+    .idea-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-xl);
+      border-color: rgba(124,58,237,.18);
+    }
+
+    .idea-num {
+      position: absolute; top: 14px; right: 18px;
+      font-size: 2.8rem; font-weight: 900; line-height: 1;
+      color: rgba(124,58,237,.06);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none; user-select: none;
+    }
+
+    .idea-title {
+      font-size: 1rem; font-weight: 700; line-height: 1.4;
+      margin-bottom: 12px; padding-right: 30px;
+    }
+
+    /* Badges row */
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 100px;
+      font-size: .7rem; font-weight: 700;
+    }
+    .badge-lbl { font-weight: 500; opacity: .75; }
+
+    /* Priority colours */
+    .priority-High   { background: var(--priority-hi-bg); color: var(--priority-hi); }
+    .priority-Medium { background: var(--priority-md-bg); color: var(--priority-md); }
+    .priority-Low    { background: var(--priority-lo-bg); color: var(--priority-lo); }
+    /* Effort colours (red = high work, green = easy) */
+    .effort-High   { background: var(--effort-hi-bg); color: var(--effort-hi); }
+    .effort-Medium { background: var(--effort-md-bg); color: var(--effort-md); }
+    .effort-Low    { background: var(--effort-lo-bg); color: var(--effort-lo); }
+    /* Impact colours (green = big win) */
+    .impact-High   { background: var(--impact-hi-bg); color: var(--impact-hi); }
+    .impact-Medium { background: var(--impact-md-bg); color: var(--impact-md); }
+    .impact-Low    { background: var(--impact-lo-bg); color: var(--impact-lo); }
+
+    .idea-desc {
+      font-size: .89rem; color: var(--muted);
+      line-height: 1.65; margin-bottom: 16px;
+    }
+
+    .why-box {
+      background: linear-gradient(135deg, #f5f3ff 0%, #eff6ff 100%);
+      border-left: 3px solid var(--purple);
+      border-radius: 0 10px 10px 0;
+      padding: 13px 15px;
+    }
+    .why-label {
+      font-size: .68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--purple);
+      margin-bottom: 5px;
+    }
+    .why-text {
+      font-size: .85rem; color: var(--purple-dark); line-height: 1.55;
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    .footer {
+      text-align: center; padding: 24px;
+      color: var(--faint); font-size: .8rem;
+    }
+    .footer a { color: var(--purple); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+
+    /* ── Responsive ──────────────────────────────────────────────────────── */
+    @media (max-width: 720px) {
+      .form-card  { padding: 28px 22px; }
+      .form-grid  { grid-template-columns: 1fr; }
+      .form-group.span-2 { grid-column: 1; }
+      .ideas-grid { grid-template-columns: 1fr; }
+      .understand-card { padding: 26px 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Hero ───────────────────────────────────────────────────────────────── -->
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      Claude Opus 4.6 &nbsp;·&nbsp; AI Brainstorming
+    </div>
+    <h1>Ideas built for <span>your company</span>,<br>not generic templates</h1>
+    <p>Give Claude your context. It will first demonstrate it truly understands your
+       business, then generate six highly specific, actionable ideas — not recycled advice.</p>
+  </div>
+</header>
+
+<!-- Page ───────────────────────────────────────────────────────────────── -->
+<div class="page">
+
+  <!-- Form ─────────────────────────────────────────────────────────────── -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <h2>Set your context</h2>
+      <p>The more specific you are, the more contextual and actionable your ideas will be.</p>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="companyName">Company Name <span class="req">*</span></label>
+        <input id="companyName" type="text" placeholder="e.g. Acme Corp" maxlength="100" />
+      </div>
+
+      <div class="form-group">
+        <label for="product">Product or Service <span class="req">*</span></label>
+        <input id="product" type="text" placeholder="e.g. B2B analytics platform" maxlength="160" />
+      </div>
+
+      <div class="form-group">
+        <label for="sessionType">Brainstorming Focus</label>
+        <div class="select-wrap">
+          <select id="sessionType">
+            <option value="product development">Product Development</option>
+            <option value="marketing">Marketing</option>
+            <option value="growth strategy">Growth Strategy</option>
+            <option value="operations">Operations</option>
+            <option value="customer success">Customer Success</option>
+            <option value="innovation">Innovation</option>
+            <option value="general brainstorming">General Brainstorming</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="timeline">Timeline or Stage</label>
+        <input id="timeline" type="text" placeholder="e.g. Q1 2025, Series A, Early Stage" maxlength="100" />
+      </div>
+
+      <div class="form-group span-2">
+        <label for="teamGoals">Team Goals &amp; Challenges</label>
+        <textarea id="teamGoals" maxlength="500"
+          placeholder="What are you trying to achieve? What's blocking you? e.g. 'Grow MRR 30% — struggling with user retention post-onboarding'"></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-generate" id="genBtn" onclick="generate()">
+        <span class="icon">✨</span>
+        Generate Ideas
+      </button>
+    </div>
+  </div>
+
+  <!-- Error ────────────────────────────────────────────────────────────── -->
+  <div class="error-banner" id="errBanner">
+    <span>⚠️</span>
+    <p id="errMsg">Something went wrong. Please try again.</p>
+  </div>
+
+  <!-- Loading ──────────────────────────────────────────────────────────── -->
+  <div class="loading" id="loading">
+    <div class="dots">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+    <h3>Claude is analysing your context</h3>
+    <p class="sub">Generating ideas built specifically for your company</p>
+    <div class="steps">
+      <div class="step" id="s1">
+        <span class="step-ico" id="si1">🔍</span>
+        <span>Understanding your company &amp; product</span>
+      </div>
+      <div class="step" id="s2">
+        <span class="step-ico" id="si2">💡</span>
+        <span>Generating 6 contextual ideas</span>
+      </div>
+      <div class="step" id="s3">
+        <span class="step-ico" id="si3">📊</span>
+        <span>Scoring priority, effort &amp; impact</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results ──────────────────────────────────────────────────────────── -->
+  <div class="results" id="results">
+
+    <!-- Understanding section -->
+    <div class="understand-card">
+      <div class="understand-top">
+        <div class="understand-ico">🎯</div>
+        <div class="understand-meta">
+          <h3>Claude's understanding of your company</h3>
+          <p>Proving these ideas are built for you — not recycled from a template library</p>
+        </div>
+      </div>
+      <div class="fallback-pill" id="fallbackPill" style="display:none">
+        ⚠️ Fallback mode — AI service temporarily unavailable
+      </div>
+      <p class="summary-text" id="summaryText"></p>
+      <div class="insights" id="insightsList"></div>
+    </div>
+
+    <!-- Ideas -->
+    <div class="ideas-bar">
+      <h2>Your brainstorming ideas</h2>
+      <span class="count-pill" id="countPill">6 ideas</span>
+    </div>
+    <div class="ideas-grid" id="ideasGrid"></div>
+  </div>
+
+</div><!-- /page -->
+
+<footer class="footer">
+  Built with <a href="https://anthropic.com/claude" target="_blank" rel="noopener">Claude AI</a>
+  &nbsp;·&nbsp; Ideas are contextualised to your specific company — not generic advice
+</footer>
+
+<script>
+  // ── Utilities ─────────────────────────────────────────────────────────
+  function esc(t) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(t ?? ''));
+    return d.innerHTML;
+  }
+  function $(id) { return document.getElementById(id); }
+
+  // ── Loading steps ──────────────────────────────────────────────────────
+  let stepTimer = null;
+  const STEP_ICONS = ['🔍','💡','📊'];
+
+  function setStep(n) {
+    for (let i = 1; i <= 3; i++) {
+      const el = $(`s${i}`), ico = $(`si${i}`);
+      el.classList.remove('active','done');
+      if (i < n) {
+        el.classList.add('done');
+        ico.textContent = '✓';
+      } else if (i === n) {
+        el.classList.add('active');
+        ico.textContent = STEP_ICONS[i - 1];
+      } else {
+        ico.textContent = STEP_ICONS[i - 1];
+      }
+    }
+  }
+
+  function startSteps() {
+    setStep(1);
+    let cur = 1;
+    stepTimer = setInterval(() => {
+      cur = cur < 3 ? cur + 1 : 3;
+      setStep(cur);
+    }, 2000);
+  }
+
+  function finishSteps() {
+    clearInterval(stepTimer);
+    for (let i = 1; i <= 3; i++) {
+      $(`s${i}`).classList.remove('active');
+      $(`s${i}`).classList.add('done');
+      $(`si${i}`).textContent = '✓';
+    }
+  }
+
+  // ── Badge helpers ──────────────────────────────────────────────────────
+  const BADGE_ICONS = {
+    priority: { High: '⚡', Medium: '→', Low: '↓' },
+    effort:   { High: '💪', Medium: '⚙', Low: '✦'  },
+    impact:   { High: '🎯', Medium: '↑', Low: '~'  },
+  };
+
+  function badge(type, val) {
+    const icon = (BADGE_ICONS[type] || {})[val] || '';
+    return `<span class="badge ${type}-${esc(val)}">
+              ${icon} <span class="badge-lbl">${esc(type.charAt(0).toUpperCase() + type.slice(1))}:</span>
+              ${esc(val)}
+            </span>`;
+  }
+
+  // ── Render results ─────────────────────────────────────────────────────
+  function render(data, company) {
+    // Understanding
+    $('summaryText').textContent = data.understanding_summary || '';
+    $('fallbackPill').style.display = data.is_fallback ? 'inline-flex' : 'none';
+
+    const list = $('insightsList');
+    list.innerHTML = '';
+    (data.key_insights || []).forEach(txt => {
+      list.insertAdjacentHTML('beforeend',
+        `<div class="insight">
+           <div class="insight-dot"></div>
+           <span>${esc(txt)}</span>
+         </div>`);
+    });
+
+    // Ideas
+    const ideas = data.ideas || [];
+    $('countPill').textContent = `${ideas.length} idea${ideas.length !== 1 ? 's' : ''}`;
+
+    const grid = $('ideasGrid');
+    grid.innerHTML = '';
+    ideas.forEach((idea, i) => {
+      grid.insertAdjacentHTML('beforeend',
+        `<div class="idea-card">
+           <div class="idea-num">${String(i + 1).padStart(2,'0')}</div>
+           <div class="idea-title">${esc(idea.title)}</div>
+           <div class="badges">
+             ${badge('priority', idea.priority)}
+             ${badge('effort',   idea.effort)}
+             ${badge('impact',   idea.impact)}
+           </div>
+           <p class="idea-desc">${esc(idea.description)}</p>
+           <div class="why-box">
+             <div class="why-label">Why this fits ${esc(company)}</div>
+             <p class="why-text">${esc(idea.why_contextual)}</p>
+           </div>
+         </div>`);
+    });
+
+    $('results').classList.add('show');
+    setTimeout(() => {
+      $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  }
+
+  // ── Main generate function ────────────────────────────────────────────
+  async function generate() {
+    const companyName = $('companyName').value.trim();
+    const product     = $('product').value.trim();
+    const sessionType = $('sessionType').value;
+    const timeline    = $('timeline').value.trim();
+    const teamGoals   = $('teamGoals').value.trim();
+
+    // Validate
+    if (!companyName || !product) {
+      const b = $('errBanner');
+      $('errMsg').textContent = 'Please enter your Company Name and Product / Service before generating.';
+      b.classList.add('show');
+      $('companyName').focus();
+      return;
+    }
+
+    // Reset UI
+    $('errBanner').classList.remove('show');
+    $('results').classList.remove('show');
+    $('loading').classList.add('show');
+    $('genBtn').disabled = true;
+    startSteps();
+
+    try {
+      const resp = await fetch('/api/brainstorm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyName, product, sessionType, timeline, teamGoals }),
+      });
+
+      finishSteps();
+      $('loading').classList.remove('show');
+
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.error || `Server error ${resp.status}`);
+      }
+
+      const data = await resp.json();
+      render(data, companyName);
+
+    } catch (err) {
+      finishSteps();
+      $('loading').classList.remove('show');
+      $('errMsg').textContent = `Could not generate ideas: ${err.message}`;
+      $('errBanner').classList.add('show');
+    } finally {
+      $('genBtn').disabled = false;
+    }
+  }
+
+  // Allow Enter on single-line inputs
+  ['companyName','product','timeline'].forEach(id => {
+    $(id).addEventListener('keydown', e => { if (e.key === 'Enter') generate(); });
+  });
+</script>
+</body>
+</html>

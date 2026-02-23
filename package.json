@@ -1,0 +1,10 @@
+{
+  "name": "ai-brainstorming-tool",
+  "version": "1.0.0",
+  "description": "AI-powered brainstorming tool using Claude Opus 4.6",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev":   "node --watch src/server.js"
+  }
+}
